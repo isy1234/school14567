@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English Mastery Studio</title>
+    <style>
+        :root {
+            --bg-color: #05050a;
+            --neon-blue: #00d2ff;
+            --neon-purple: #bd00ff;
+            --neon-green: #00ff66;
+            --neon-red: #ff0055;
+            --neon-gold: #ff9900;
+            --text-color: #ffffff;
+            --font-pro: 'Segoe UI', Roboto, Helvetica, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-pro);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(0, 210, 255, 0.2);
+        }
+
+        /* מסכים */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 10;
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* כפתור יציאה גלובלי */
+        .close-gate {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            font-size: 24px;
+            color: #fff;
+            cursor: pointer;
+            z-index: 100;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            font-weight: bold;
+            font-family: monospace;
+            padding: 5px 10px;
+        }
+
+        /* אנימציית פתיחה ומעברים */
+        #transition-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        #transition-overlay.animate {
+            animation: overlayPass 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        .intro-word {
+            font-size: 55px;
+            font-weight: 900;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px var(--neon-blue), 0 0 40px var(--neon-blue);
+            opacity: 0;
+        }
+
+        #transition-overlay.animate .intro-word {
+            animation: wordZoom 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes overlayPass {
+            0% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes wordZoom {
+            0% { transform: scale(0.3); opacity: 0; filter: blur(10px); }
+            20% { transform: scale(1); opacity: 1; filter: blur(0); }
+            60% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(4); opacity: 0; filter: blur(8px); }
+        }
+
+        /* מסך בית */
+        .menu-title {
+            font-size: 20px;
+            font-weight: 300;
+            color: #888;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .menu-container {
+            width: 100%;
+            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .menu-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid linear-gradient(to right, var(--neon-blue), transparent);
+            padding: 22px;
+            border-radius: 15px;
+            color: #fff;
+            font-size: 19px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform: translateY(50px);
+            opacity: 0;
+        }
+
+        .screen.active .menu-btn {
+            animation: slideUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .menu-btn:nth-child(1) { animation-delay: 0.1s; border-color: var(--neon-blue); box-shadow: 0 0 15px rgba(0, 210, 255, 0.15); }
+        .menu-btn:nth-child(2) { animation-delay: 0.2s; border-color: var(--neon-purple); box-shadow: 0 0 15px rgba(189, 0, 255, 0.15); }
+        .menu-btn:nth-child(3) { animation-delay: 0.3s; border-color: var(--neon-green); box-shadow: 0 0 15px rgba(0, 255, 102, 0.15); }
+        .menu-btn:nth-child(4) { animation-delay: 0.4s; border-color: var(--neon-gold); box-shadow: 0 0 15px rgba(255, 153, 0, 0.15); }
+
+        @keyframes slideUp {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* כרטיסיות מילים */
+        .instructions-bar {
+            position: absolute;
+            top: 30px;
+            width: 85%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            pointer-events: none;
+        }
+
+        .flashcard-zone {
+            width: 100%;
+            max-width: 340px;
+            height: 420px;
+            perspective: 1000px;
+            position: relative;
+            margin-top: 40px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+            cursor: pointer;
+            border-radius: 25px;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.2);
+            background: #090914;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-side {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .card-side.back {
+            transform: rotateY(180deg);
+            background: #0c0c1f;
+            border-radius: 23px;
+        }
+
+        .word-main {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        .word-sub {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--neon-blue);
+            text-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+        }
+
+        /* מסך סיכום כרטיסיות */
+        .summary-title {
+            font-size: 38px;
+            font-weight: 800;
+            margin-bottom: 40px;
+        }
+
+        .summary-btn {
+            width: 100%;
+            max-width: 300px;
+            background: #000;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+            color: #fff;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 15px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        /* שאלות אמריקאיות */
+        .quiz-container {
+            width: 100%;
+            max-width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .question-box {
+            font-size: 22px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.4;
+            min-height: 60px;
+        }
+
+        .answer-option {
+            background: rgba(255,255,255,0.02);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            padding: 18px;
+            border-radius: 14px;
+            font-size: 17px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* כתיבה ותרגול חופשי */
+        .input-prompt {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        .write-input {
+            width: 100%;
+            max-width: 320px;
+            background: rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.15);
+            padding: 16px;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 20px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .write-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+        }
+
+        .feedback-text {
+            font-size: 16px;
+            font-weight: 500;
+            min-height: 25px;
+            margin-top: 10px;
+        }
+
+        /* מערכת רעידה לשגיאות */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .shake-element {
+            animation: shake 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="transition-overlay">
+        <div class="intro-word">English</div>
+    </div>
+
+    <div class="close-gate" id="global-exit" onclick="backToHome()">X</div>
+
+    <div id="screen-home" class="screen">
+        <div class="menu-title">English Practice Studio</div>
+        <div class="menu-container">
+            <div class="menu-btn" onclick="startFlashcards(false)">כרטיסיות מילים</div>
+            <div class="menu-btn" onclick="startQuiz()">שאלות תרגול</div>
+            <div class="menu-btn" onclick="startSpelling()">תרגול כתיבה</div>
+            <div class="menu-btn" onclick="startTest()">מבחן מסכם</div>
+        </div>
+    </div>
+
+    <div id="screen-flashcards" class="screen">
+        <div class="instructions-bar">
+            <span style="text-align: right;">להחליק לשמאל<br>אם אתה לא יודע</span>
+            <span style="text-align: left;">להחליק לימין<br>אם אתה יודע</span>
+        </div>
+        <div class="flashcard-zone" id="card-zone">
+            <div class="flashcard" id="main-card" onclick="flipCard()">
+                <div class="card-side front">
+                    <div class="word-main" id="fc-english">Word</div>
+                </div>
+                <div class="card-side back">
+                    <div class="word-sub" id="fc-hebrew">מילה</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-fc-summary" class="screen">
+        <div class="summary-title" id="summary-verdict">כל הכבוד!</div>
+        <button class="summary-btn" id="btn-retry-failed" onclick="startFlashcards(true)">לנסות מה שלא הצלחתי</button>
+        <button class="summary-btn" onclick="startFlashcards(false)">לנסות מחדש</button>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div class="quiz-container">
+            <div class="question-box" id="quiz-question">Question text goes here?</div>
+            <div class="answer-option" onclick="submitQuizAnswer(0)" id="opt0">Option 1</div>
+            <div class="answer-option" onclick="submitQuizAnswer(1)" id="opt1">Option 2</div>
+            <div class="answer-option" onclick="submitQuizAnswer(2)" id="opt2">Option 3</div>
+            <div class="answer-option" onclick="submitQuizAnswer(3)" id="opt3">Option 4</div>
+        </div>
+    </div>
+
+    <div id="screen-spelling" class="screen">
+        <div class="input-prompt" id="spelling-hebrew">פירוש בעברית</div>
+        <input type="text" class="write-input" id="spelling-input" placeholder="הקלד באנגלית..." autocomplete="off" autocapitalize="none">
+        <div class="feedback-text" id="spelling-feedback"></div>
+    </div>
+
+    <script>
+        // בנק המילים המלא המבוסס על צילומי המסך שצורפו (86 מילים)
+        const vocabularyData = [
+            { en: "advice", he: "עצה" }, { en: "afternoon", he: "אחר הצהריים" }, { en: "agree", he: "להסכים" },
+            { en: "always", he: "תמיד" }, { en: "angry", he: "כועס" }, { en: "behave", he: "להתנהג" },
+            { en: "belong", he: "שייך" }, { en: "both", he: "שניהם" }, { en: "busy", he: "עסוק" },
+            { en: "by the way", he: "דרך אגב" }, { en: "care", he: "אכפת" }, { en: "closet", he: "ארון" },
+            { en: "clothes", he: "בגדים" }, { en: "decide", he: "להחליט" }, { en: "desk", he: "שולחן כתיבה" },
+            { en: "empty", he: "ריק" }, { en: "evening", he: "ערב" }, { en: "everything", he: "הכל" },
+            { en: "fault", he: "אשמה" }, { en: "find", he: "למצוא" }, { en: "get along with", he: "להסתדר עם" },
+            { en: "have fun", he: "ליהנות" }, { en: "helpful", he: "מועיל" }, { en: "let's be fair", he: "בוא נהיה פיירים" },
+            { en: "meaning", he: "משמעות" }, { en: "messy", he: "מבולגן" }, { en: "month", he: "חודש" },
+            { en: "never", he: "אף פעם" }, { en: "night", he: "לילה" }, { en: "often", he: "לעיתים קרובות" },
+            { en: "once", he: "פעם אחת" }, { en: "permission", he: "רשות" }, { en: "person", he: "בן אדם" },
+            { en: "personal", he: "אישי" }, { en: "place", he: "מקום" }, { en: "prefer", he: "להעדיף" },
+            { en: "problem", he: "בעיה" }, { en: "put away", he: "להחזיר למקום" }, { en: "remember", he: "לזכור" },
+            { en: "respect", he: "כבוד" }, { en: "rule", he: "חוק" }, { en: "share", he: "לשתף" },
+            { en: "shelf", he: "מדף" }, { en: "should", he: "כדאי" }, { en: "solve", he: "לפתור" },
+            { en: "sometimes", he: "לפעמים" }, { en: "take it easy", he: "קח את זה בקלות" }, { en: "take my advice", he: "קבל את העצה שלי" },
+            { en: "teach", he: "ללמד" }, { en: "text message", he: "הודעת טקסט" }, { en: "that's right", he: "זה נכון" },
+            { en: "thing", he: "דבר" }, { en: "tidy", he: "מסודר" }, { en: "together", he: "ביחד" },
+            { en: "touch", he: "לגעת" }, { en: "twice", he: "פעמיים" }, { en: "unhappy", he: "לא שמח" },
+            { en: "untidy", he: "לא מסודר" }, { en: "upset", he: "מאוכזב" }, { en: "wastebasket", he: "פח ניירות" },
+            { en: "week", he: "שבוע" }, { en: "what's wrong with", he: "מה הבעיה עם" }, { en: "without", he: "בלי" },
+            { en: "year", he: "שנה" }, { en: "you're right", he: "אתה צדק" }, { en: "above", he: "מעל" },
+            { en: "afford", he: "להרשות לעצמו" }, { en: "alone", he: "לבד" }, { en: "anymore", he: "יותר" },
+            { en: "anything", he: "כל דבר" }, { en: "at long last", he: "סוף כל סוף" }, { en: "carpet", he: "שטיח" },
+            { en: "city", he: "עיר" }, { en: "close", he: "קרוב" }, { en: "colorful", he: "צבעוני" },
+            { en: "cry", he: "לבכות" }, { en: "dark", he: "חשוך" }, { en: "different", he: "שונה" },
+            { en: "expensive", he: "יקר" }, { en: "far", he: "רחוק" }, { en: "farm", he: "חווה" },
+            { en: "feel", he: "להרגיש" }, { en: "feeling", he: "הרגשה" }, { en: "get out", he: "לצאת" },
+            { en: "get used to", he: "להתרגל ל" }, { en: "give up", he: "לוותר" }, { en: "gray", he: "אפור" },
+            { en: "hate", he: "לשנוא" }, { en: "hope", he: "לקוות" }, { en: "hurt", he: "לכאוב" },
+            { en: "kitchen", he: "מטבח" }, { en: "leave", he: "לעזוב" }, { en: "light", he: "אור" },
+            { en: "lock", he: "לנעול" }, { en: "look like", he: "להיראות כמו" }, { en: "loud", he: "רועש" },
+            { en: "more", he: "עוד" }, { en: "offer", he: "להציע" }, { en: "outside", he: "בחוץ" },
+            { en: "private", he: "פרטי" }, { en: "rain", he: "גשם" }, { en: "slowly", he: "לאט" },
+            { en: "softly", he: "ברכות" }, { en: "spend time", he: "לבלות זמן" }, { en: "spent", he: "בילה" },
+            { en: "stay", he: "להישאר" }, { en: "still", he: "עדיין" }, { en: "suddenly", he: "פתאום" },
+            { en: "summer", he: "קיץ" }, { en: "take care of", he: "לטפל ב" }, { en: "tired", he: "עייף" },
+            { en: "too", he: "גם" }, { en: "try", he: "לנסות" }, { en: "turn on", he: "להדליק" },
+            { en: "until", he: "עד ש" }, { en: "wake up", he: "להתעורר" }, { en: "welcome", he: "ברוך הבא" }
+        ];
+
+        // מבני נתונים אקטיביים
+        let activePool = [];
+        let failedWords = [];
+        let currentWordIndex = 0;
+        let correctAnswersCount = 0;
+        let totalQuestionsSession = 0;
+        let isFlipped = false;
+        let currentMode = ''; // 'flashcards', 'quiz', 'spelling', 'test'
+
+        // משתני החלקה (Swipe)
+        let touchStartX = 0;
+        let touchMoveX = 0;
+        const cardElement = document.getElementById('main-card');
+
+        // פונקציית אתחול מערכת ראשונית
+        window.addEventListener('DOMContentLoaded', () => {
+            runTransitionAnimation(() => {
+                switchScreen('screen-home');
+            });
+        });
+
+        // ניהול המעברים המרשימים עם הכתב הענק
+        function runTransitionAnimation(callback) {
+            const overlay = document.getElementById('transition-overlay');
+            overlay.classList.remove('animate');
+            void overlay.offsetWidth; // Force reflow
+            overlay.classList.add('animate');
+            
+            setTimeout(() => {
+                if (callback) callback();
+            }, 800);
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            // הסתרת כפתור ה-X במסך הבית
+            const exitBtn = document.getElementById('global-exit');
+            if (screenId === 'screen-home') {
+                exitBtn.style.display = 'none';
+            } else {
+                exitBtn.style.display = 'block';
+            }
+        }
+
+        function backToHome() {
+            runTransitionAnimation(() => {
+                switchScreen('screen-home');
+            });
+        }
+
+        function shuffleArray(arr) {
+            return arr.sort(() => Math.random() - 0.5);
+        }
+
+        // ================= לוגיקת כרטיסיות מילים =================
+        function startFlashcards(onlyFailed = false) {
+            currentMode = 'flashcards';
+            if (onlyFailed && failedWords.length > 0) {
+                activePool = shuffleArray([...failedWords]);
+            } else {
+                activePool = shuffleArray([...vocabularyData]);
+                failedWords = [];
+            }
+            currentWordIndex = 0;
+            correctAnswersCount = 0;
+            totalQuestionsSession = activePool.length;
+            
+            runTransitionAnimation(() => {
+                switchScreen('screen-flashcards');
+                loadNextFlashcard();
+            });
+        }
+
+        function loadNextFlashcard() {
+            if (currentWordIndex >= activePool.length) {
+                showFlashcardSummary();
+                return;
+            }
+            isFlipped = false;
+            cardElement.classList.remove('flipped');
+            cardElement.style.transform = 'none';
+            cardElement.style.borderColor = 'var(--neon-blue)';
+            cardElement.style.boxShadow = '0 0 25px rgba(0, 210, 255, 0.2)';
+            
+            document.getElementById('fc-english').innerText = activePool[currentWordIndex].en;
+            document.getElementById('fc-hebrew').innerText = activePool[currentWordIndex].he;
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardElement.classList.add('flipped');
+            } else {
+                cardElement.classList.remove('flipped');
+            }
+        }
+
+        // מערכת זיהוי מחוות החלקה (Swipe) לטלפון
+        cardElement.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        cardElement.addEventListener('touchmove', (e) => {
+            touchMoveX = e.changedTouches[0].screenX;
+            let moveDelta = touchMoveX - touchStartX;
+            
+            // הזזת הכרטיסייה בזמן אמת יחד עם האצבע
+            let rotation = moveDelta * 0.08;
+            cardElement.style.transform = `translateX(${moveDelta}px) rotate(${rotation}deg) ` + (isFlipped ? 'rotateY(180deg)' : '');
+            
+            if (moveDelta > 60) { // החלקה ימינה - יודע
+                cardElement.style.borderColor = 'var(--neon-green)';
+                cardElement.style.boxShadow = '0 0 30px var(--neon-green)';
+            } else if (moveDelta < -60) { // החלקה שמאלה - לא יודע
+                cardElement.style.borderColor = 'var(--neon-red)';
+                cardElement.style.boxShadow = '0 0 30px var(--neon-red)';
+            } else {
+                cardElement.style.borderColor = 'var(--neon-blue)';
+                cardElement.style.boxShadow = '0 0 25px rgba(0, 210, 255, 0.2)';
+            }
+        }, {passive: true});
+
+        cardElement.addEventListener('touchend', (e) => {
+            let finalDelta = e.changedTouches[0].screenX - touchStartX;
+            if (finalDelta > 120) {
+                // הצלחה - החלקה ימינה
+                correctAnswersCount++;
+                currentWordIndex++;
+                loadNextFlashcard();
+            } else if (finalDelta < -120) {
+                // כישלון - החלקה שמאלה
+                failedWords.push(activePool[currentWordIndex]);
+                currentWordIndex++;
+                loadNextFlashcard();
+            } else {
+                // ביטול החלקה וחזרה למרכז
+                cardElement.style.transform = isFlipped ? 'rotateY(180deg)' : 'none';
+                cardElement.style.borderColor = 'var(--neon-blue)';
+                cardElement.style.boxShadow = '0 0 25px rgba(0, 210, 255, 0.2)';
+            }
+        }, {passive: true});
+
+        function showFlashcardSummary() {
+            switchScreen('screen-fc-summary');
+            const verdict = document.getElementById('summary-verdict');
+            const retryFailedBtn = document.getElementById('btn-retry-failed');
+            
+            let successRate = correctAnswersCount / totalQuestionsSession;
+            if (successRate >= 0.6) {
+                verdict.innerText = "כל הכבוד!";
+                verdict.style.color = "var(--neon-green)";
+            } else {
+                verdict.innerText = "לא נורא :)";
+                verdict.style.color = "var(--neon-red)";
+            }
+
+            if (failedWords.length === 0) {
+                retryFailedBtn.style.display = 'none';
+            } else {
+                retryFailedBtn.style.display = 'block';
+            }
+        }
+
+        // ================= לוגיקת שאלות אמריקאיות =================
+        function startQuiz() {
+            currentMode = 'quiz';
+            activePool = shuffleArray([...vocabularyData]);
+            currentWordIndex = 0;
+            runTransitionAnimation(() => {
+                switchScreen('screen-quiz');
+                loadQuizQuestion();
+            });
+        }
+
+        function loadQuizQuestion() {
+            if (currentWordIndex >= activePool.length) {
+                alert('סיימת את כל השאלות בתרגול זה! חוזר למסך הבית.');
+                backToHome();
+                return;
+            }
+
+            let currentItem = activePool[currentWordIndex];
+            // יצירת משפט תרגול כללי מרשים ומקצועי
+            document.getElementById('quiz-question').innerText = `מהו הפירוש המדויק של המילה: "${currentItem.en}"?`;
+            
+            // יצירת מסיחים ותשובות
+            let options = [currentItem.he];
+            let copyPool = vocabularyData.filter(i => i.he !== currentItem.he);
+            shuffleArray(copyPool);
+            for(let i=0; i<3; i++) {
+                options.push(copyPool[i].he);
+            }
+            shuffleArray(options);
+
+            for(let i=0; i<4; i++) {
+                let optEl = document.getElementById(`opt${i}`);
+                optEl.innerText = options[i];
+                optEl.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                optEl.style.boxShadow = 'none';
+                optEl.dataset.correct = (options[i] === currentItem.he) ? "true" : "false";
+            }
+        }
+
+        function submitQuizAnswer(selectedIndex) {
+            let selectedEl = document.getElementById(`opt${selectedIndex}`);
+            let isCorrect = selectedEl.dataset.correct === "true";
+
+            if (isCorrect) {
+                selectedEl.style.borderColor = 'var(--neon-green)';
+                selectedEl.style.boxShadow = '0 0 20px var(--neon-green)';
+                setTimeout(() => {
+                    currentWordIndex++;
+                    loadQuizQuestion();
+                }, 1000);
+            } else {
+                selectedEl.style.borderColor = 'var(--neon-red)';
+                selectedEl.style.boxShadow = '0 0 20px var(--neon-red)';
+                // הארת התשובה הנכונה במקביל
+                for(let i=0; i<4; i++) {
+                    let el = document.getElementById(`opt${i}`);
+                    if(el.dataset.correct === "true") {
+                        el.style.borderColor = 'var(--neon-green)';
+                    }
+                }
+                setTimeout(() => {
+                    currentWordIndex++;
+                    loadQuizQuestion();
+                }, 1400);
+            }
+        }
+
+        // ================= לוגיקת תרגול כתיבה =================
+        function startSpelling() {
+            currentMode = 'spelling';
+            activePool = shuffleArray([...vocabularyData]);
+            currentWordIndex = 0;
+            runTransitionAnimation(() => {
+                switchScreen('screen-spelling');
+                loadSpellingWord();
+            });
+        }
+
+        function loadSpellingWord() {
+            if (currentWordIndex >= activePool.length) {
+                alert('סיימת את כל מילות תרגול הכתיבה!');
+                backToHome();
+                return;
+            }
+            let currentItem = activePool[currentWordIndex];
+            document.getElementById('spelling-hebrew').innerText = `כיצד כותבים באנגלית: ${currentItem.he}?`;
+            let inputField = document.getElementById('spelling-input');
+            inputField.value = '';
+            inputField.style.borderColor = 'rgba(255,255,255,0.15)';
+            inputField.style.boxShadow = 'none';
+            document.getElementById('spelling-feedback').innerText = '';
+        }
+
+        document.getElementById('spelling-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                let userAnswer = this.value.trim().toLowerCase().replace(/\s+/g, ' ');
+                let correctAnswer = activePool[currentWordIndex].en.toLowerCase().trim().replace(/\s+/g, ' ');
+                let feedbackEl = document.getElementById('spelling-feedback');
+
+                if (userAnswer === correctAnswer) {
+                    this.style.borderColor = 'var(--neon-green)';
+                    this.style.boxShadow = '0 0 20px var(--neon-green)';
+                    feedbackEl.innerText = "נכון מאד!";
+                    feedbackEl.style.color = 'var(--neon-green)';
+                    setTimeout(() => {
+                        currentWordIndex++;
+                        loadSpellingWord();
+                    }, 1200);
+                } else {
+                    this.style.borderColor = 'var(--neon-red)';
+                    this.style.boxShadow = '0 0 20px var(--neon-red)';
+                    this.classList.add('shake-element');
+                    feedbackEl.innerText = `טעות. התשובה הנכונה: ${activePool[currentWordIndex].en}`;
+                    feedbackEl.style.color = 'var(--neon-red)';
+                    
+                    setTimeout(() => {
+                        this.classList.remove('shake-element');
+                    }, 400);
+
+                    setTimeout(() => {
+                        currentWordIndex++;
+                        loadSpellingWord();
+                    }, 2200);
+                }
+            }
+        });
+
+        // ================= לוגיקת מבחן מסכם ומעורב =================
+        let testTypes = []; // שומר את סוג המבחן לכל מילה כדי למנוע כפילויות תרגול
+        function startTest() {
+            currentMode = 'test';
+            activePool = shuffleArray([...vocabularyData]);
+            currentWordIndex = 0;
+            
+            // יצירת פיזור שווה של סוגי השאלות (אמריקאי או כתיבה) כך שכל מילה נבדקת פעם אחת בלבד בפורמט אקראי
+            testTypes = [];
+            for (let i = 0; i < activePool.length; i++) {
+                testTypes.push(Math.random() > 0.5 ? 'quiz' : 'spelling');
+            }
+
+            runTransitionAnimation(() => {
+                loadNextTestStep();
+            });
+        }
+
+        function loadNextTestStep() {
+            if (currentWordIndex >= activePool.length) {
+                alert('המבחן המסכם הסתיים בהצלחה! כל המילים נבדקו.');
+                backToHome();
+                return;
+            }
+
+            let currentStepType = testTypes[currentWordIndex];
+            if (currentStepType === 'quiz') {
+                switchScreen('screen-quiz');
+                // שינוי קל ללוגיקת השאלה באמריקאי של המבחן
+                let currentItem = activePool[currentWordIndex];
+                document.getElementById('quiz-question').innerText = `[שאלה במבחן] תרגם נכון: "${currentItem.en}"`;
+                
+                let options = [currentItem.he];
+                let copyPool = vocabularyData.filter(i => i.he !== currentItem.he);
+                shuffleArray(copyPool);
+                for(let i=0; i<3; i++) options.push(copyPool[i].he);
+                shuffleArray(options);
+
+                for(let i=0; i<4; i++) {
+                    let optEl = document.getElementById(`opt${i}`);
+                    optEl.innerText = options[i];
+                    optEl.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                    optEl.style.boxShadow = 'none';
+                    // דריסת פונקציית הלחיצה לטובת המבחן
+                    optEl.onclick = function() {
+                        let isCorrect = this.dataset.correct === "true";
+                        this.style.borderColor = isCorrect ? 'var(--neon-green)' : 'var(--neon-red)';
+                        this.style.boxShadow = isCorrect ? '0 0 20px var(--neon-green)' : '0 0 20px var(--neon-red)';
+                        setTimeout(() => {
+                            currentWordIndex++;
+                            loadNextTestStep();
+                        }, 1000);
+                    };
+                    optEl.dataset.correct = (options[i] === currentItem.he) ? "true" : "false";
+                }
+            } else {
+                switchScreen('screen-spelling');
+                let currentItem = activePool[currentWordIndex];
+                document.getElementById('spelling-hebrew').innerText = `[כתיבה במבחן] תרגם לאנגלית: ${currentItem.he}`;
+                let inputField = document.getElementById('spelling-input');
+                inputField.value = '';
+                inputField.style.borderColor = 'rgba(255,255,255,0.15)';
+                inputField.style.boxShadow = 'none';
+                document.getElementById('spelling-feedback').innerText = '';
+
+                // החלפת לוגיקת האנטר לטובת המבחן המסכם
+                let newCleanInput = inputField.cloneNode(true);
+                inputField.parentNode.replaceChild(newCleanInput, inputField);
+                
+                newCleanInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        let userAnswer = this.value.trim().toLowerCase().replace(/\s+/g, ' ');
+                        let correctAnswer = activePool[currentWordIndex].en.toLowerCase().trim().replace(/\s+/g, ' ');
+                        
+                        if (userAnswer === correctAnswer) {
+                            this.style.borderColor = 'var(--neon-green)';
+                            setTimeout(() => {
+                                currentWordIndex++;
+                                loadNextTestStep();
+                            }, 1000);
+                        } else {
+                            this.style.borderColor = 'var(--neon-red)';
+                            this.classList.add('shake-element');
+                            setTimeout(() => { this.classList.remove('shake-element'); }, 400);
+                            setTimeout(() => {
+                                currentWordIndex++;
+                                loadNextTestStep();
+                            }, 1500);
+                        }
+                    }
+                });
+                setTimeout(() => { newCleanInput.focus(); }, 100);
+            }
+        }
+    </script>
+</body>
+</html>
